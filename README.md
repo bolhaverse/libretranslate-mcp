@@ -4,6 +4,15 @@ A public [MCP](https://modelcontextprotocol.io) server that lets AI agents (Clau
 others) translate text through a [LibreTranslate](https://libretranslate.com) instance. It runs at
 **https://mcp.bolha.io/libretranslate/mcp**, backed by the bolha.io community's LibreTranslate.
 
+## Contents
+
+- [Using it](#using-it)
+- [Testing and security](#testing-and-security)
+- [Architecture](#architecture)
+- [Configuration](#configuration)
+- [Build and run](#build-and-run)
+- [License](#license)
+
 ## Using it
 
 Add it to your MCP client as a remote (streamable HTTP) server:
