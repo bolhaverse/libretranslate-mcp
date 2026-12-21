@@ -2,7 +2,7 @@
 
 A public MCP server (go-sdk, stateless streamable HTTP) with the official LibreTranslate MCP's
 three tools, backed by a LibreTranslate instance, with limits in front. No pages, no UI: started
-from open/gcn/go-app-template with the page parts removed (templates, assets, i18n, VISUAL.md).
+from open/base/go-app-template with the page parts removed (templates, assets, i18n, VISUAL.md).
 
 ## Commands
 
