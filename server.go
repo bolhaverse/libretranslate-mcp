@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"log/slog"
 	"net/http"
 	"runtime/debug"
 	"strings"
@@ -14,6 +15,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"gitlab.gutocarvalho.net/open/bolha/libretranslate-mcp/internal/relnotes"
+
+	"gitlab.gutocarvalho.net/open/base/goweb/probe"
 )
 
 // maxBody bounds one MCP request. The text limit is in characters (maxChars, at most 4 bytes
@@ -24,10 +27,12 @@ type server struct {
 	cfg config
 	lt  *ltClient
 	mcp *mcp.Server
+
+	probes *probe.Probes // /livez, /readyz and the stop
 }
 
 func newServer(cfg config) *server {
-	s := &server{cfg: cfg, lt: newLTClient(cfg)}
+	s := &server{probes: probe.New(), cfg: cfg, lt: newLTClient(cfg)}
 	s.mcp = mcp.NewServer(&mcp.Implementation{Name: "libretranslate-mcp", Title: "LibreTranslate", Version: version}, &mcp.ServerOptions{
 		Instructions: fmt.Sprintf("Machine translation with LibreTranslate, self-hosted by the bolha.io community. "+
 			"Call languages to see which pairs exist. Texts are limited to %d characters per call; split longer ones. "+
@@ -174,6 +179,7 @@ func (s *server) routes() http.Handler {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		fmt.Fprintln(w, "ok")
 	}
+	s.probes.Register(mux) // /livez and /readyz
 	mux.HandleFunc("GET /healthz", ok)
 	mux.HandleFunc("GET /health", ok)
 	mux.HandleFunc("GET /robots.txt", func(w http.ResponseWriter, _ *http.Request) {
@@ -218,7 +224,7 @@ func recoverPanics(next http.Handler) http.Handler {
 				if v == http.ErrAbortHandler {
 					panic(v)
 				}
-				log.Printf("panic: %s %s: %v\n%s", r.Method, r.URL.Path, v, debug.Stack())
+				slog.Error("panic", "method", r.Method, "path", r.URL.Path, "panic", fmt.Sprint(v), "stack", string(debug.Stack()))
 				http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 			}
 		}()

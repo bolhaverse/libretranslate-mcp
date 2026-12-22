@@ -19,6 +19,7 @@ docker build --build-arg BUILD=local -t libretranslate-mcp:local .
 | File | What it holds |
 |---|---|
 | `main.go` | config from env (`LIBRETRANSLATE_MCP_*`, validated), `-healthcheck`, HTTP server timeouts, shutdown |
+| `ops.go`, `ops_test.go` | `/metrics`, `/livez`, `/readyz` (goweb decisions 0018, 0020): `/metrics` only on the LIBRETRANSLATE_MCP_METRICS_LISTEN listener, never on the app's port |
 | `server.go` | the MCP server and its tools, `checkText`, `toolErr`, `logCall`, routes (`/mcp` with the body cap), headers, panic recovery |
 | `libretranslate.go` | `ltClient`: the only code that calls LibreTranslate; semaphore, wait, timeout, bounded reads, generic errors |
 | `version.go`, `internal/relnotes/` | `X.Y.Z-BUILD` (also `serverInfo.version`), `/release-notes.json` from `CHANGELOG.md` |

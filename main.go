@@ -6,7 +6,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"flag"
 	"fmt"
 	"log"
@@ -18,6 +17,9 @@ import (
 	"strconv"
 	"syscall"
 	"time"
+
+	"gitlab.gutocarvalho.net/open/base/goweb/logkit"
+	"gitlab.gutocarvalho.net/open/base/goweb/metrics"
 )
 
 // config holds every setting. All of them come from LIBRETRANSLATE_MCP_* environment variables
@@ -30,6 +32,8 @@ type config struct {
 	concurrency int           // calls to LibreTranslate at the same time
 	wait        time.Duration // how long a call waits for a free slot before "busy"
 	timeout     time.Duration // budget of one LibreTranslate call
+
+	metrics metrics.Config // the /metrics listener; off when empty
 }
 
 func env(key, fallback string) string {
@@ -71,6 +75,10 @@ func loadConfig() (config, error) {
 	}
 	if _, _, err := net.SplitHostPort(c.listen); err != nil {
 		return c, fmt.Errorf("LIBRETRANSLATE_MCP_LISTEN must be host:port or :port, got %q", c.listen)
+	}
+	c.metrics.Listen = os.Getenv("LIBRETRANSLATE_MCP_METRICS_LISTEN")
+	if c.metrics.Check() != nil {
+		return c, fmt.Errorf("LIBRETRANSLATE_MCP_METRICS_LISTEN must be host:port or :port, got %q", c.metrics.Listen)
 	}
 	u, err := url.Parse(c.apiURL)
 	if c.apiURL == "" || err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
@@ -131,13 +139,16 @@ func main() {
 	if *health {
 		os.Exit(healthcheck())
 	}
+	logkit.Init("libretranslate-mcp", version) // one JSON object per line from here on
 	cfg, err := loadConfig()
 	if err != nil {
-		log.Fatal(err)
+		logkit.Fatal(err)
 	}
+	s := newServer(cfg)
+	m := s.newMetrics()
 	srv := &http.Server{
 		Addr:              cfg.listen,
-		Handler:           newServer(cfg).routes(),
+		Handler:           m.HTTP(s.routes()),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      60 * time.Second, // wait + LibreTranslate timeout stay below this
@@ -146,16 +157,11 @@ func main() {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	go func() {
-		<-ctx.Done()
-		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		if err := srv.Shutdown(shutdown); err != nil {
-			log.Printf("shutdown: %v", err)
-		}
-	}()
+	if err := m.Start(ctx, cfg.metrics.Listen); err != nil {
+		logkit.Fatal(err)
+	}
 	log.Printf("libretranslate-mcp %s listening on %s, max %d chars, %d at a time", version, cfg.listen, cfg.maxChars, cfg.concurrency)
-	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		log.Fatal(err)
+	if err := s.probes.Serve(ctx, srv); err != nil { // returns after the requests in flight end
+		logkit.Fatal(err)
 	}
 }
