@@ -10,6 +10,7 @@ others) translate text through a [LibreTranslate](https://libretranslate.com) in
 - [Testing and security](#testing-and-security)
 - [Architecture](#architecture)
 - [Configuration](#configuration)
+- [Container image](#container-image)
 - [Build and run](#build-and-run)
 - [License](#license)
 
@@ -91,6 +92,22 @@ MCP `initialize`.
 
 All settings come from `LIBRETRANSLATE_MCP_*` environment variables, validated at start: see
 [.env.example](.env.example). Only `LIBRETRANSLATE_MCP_API_URL` is required.
+
+## Container image
+
+The image is in our public registry; pulling needs no account.
+
+```bash
+docker pull registry.gutocarvalho.net/images/libretranslate-mcp:latest
+```
+
+| Tag | Moves? |
+|---|---|
+| `X.Y.Z-BUILD` | Never. Pin this one in production. |
+| `X.Y.Z` | To the newest build of that version. |
+| `latest` | On every build. |
+
+Built for linux/amd64. All tags: [libretranslate-mcp](https://gitlab.gutocarvalho.net/images/libretranslate-mcp/container_registry).
 
 ## Build and run
 
