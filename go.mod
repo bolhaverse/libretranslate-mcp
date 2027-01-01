@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/modelcontextprotocol/go-sdk v1.9.1
-	gitlab.gutocarvalho.net/open/base/goweb v0.35.0
+	gitlab.gutocarvalho.net/open/base/goweb v0.58.0
 )
 
 require (
